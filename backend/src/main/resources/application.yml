@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: 8096
   # servlet:
   #   context-path: /api  # 注释掉context-path，让静态资源能在根路径访问
 

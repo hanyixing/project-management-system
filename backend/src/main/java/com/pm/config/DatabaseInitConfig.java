@@ -3,7 +3,9 @@ package com.pm.config;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -17,7 +19,7 @@ public class DatabaseInitConfig implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         String dbPath = "database/pm.db";
-        String sqlFilePath = "src/main/resources/data.sql";
+        String sqlFilePath = DatabaseInitConfig.class.getClassLoader().getResource("data.sql").getPath();
         
         // Check if database needs initialization
         if (needsInitialization(dbPath)) {
@@ -69,7 +71,24 @@ public class DatabaseInitConfig implements CommandLineRunner {
     private void initializeDatabase(String dbPath, String sqlFilePath) {
         try {
             // Read SQL file content
-            String sqlContent = new String(Files.readAllBytes(Paths.get(sqlFilePath)));
+            // 判断是否为jar包中的路径
+            String sqlContent;
+            if (sqlFilePath.contains("!")) {
+                // jar包中的路径格式为 file:/path/to/jar!/path/to/file
+                String resourcePath = sqlFilePath.substring(sqlFilePath.indexOf("!") + 1);
+                // 使用IOUtils将输入流转换为字符串
+                InputStream inputStream = DatabaseInitConfig.class.getResourceAsStream(resourcePath);
+                ByteArrayOutputStream result = new ByteArrayOutputStream();
+                byte[] buffer = new byte[1024];
+                int length;
+                while ((length = inputStream.read(buffer)) != -1) {
+                    result.write(buffer, 0, length);
+                }
+                sqlContent = result.toString("UTF-8");
+                inputStream.close();
+            } else {
+                sqlContent = new String(Files.readAllBytes(Paths.get(sqlFilePath)));
+            }
             
             // Connect to SQLite database
             Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbPath);
