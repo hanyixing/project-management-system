@@ -1,0 +1,15 @@
+{
+  "name": "pm-system",
+  "version": "1.0.0",
+  "description": "Project Management System",
+  "scripts": {
+    "build": "cd frontend && npm run build",
+    "build:backend": "cd frontend && npm run build:backend",
+    "build:all": "npm run build:backend && echo Frontend built and copied to backend static directory",
+    "dev": "cd frontend && npm run dev",
+    "install-frontend": "cd frontend && npm install"
+  },
+  "keywords": ["vue", "project-management", "frontend"],
+  "author": "",
+  "license": "MIT"
+}
