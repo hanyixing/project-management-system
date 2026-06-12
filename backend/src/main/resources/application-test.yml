@@ -1,0 +1,28 @@
+# ===================================================================
+# 测试环境配置（test）
+# 独立测试库、每次初始化数据、精简日志
+# ===================================================================
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:sqlite:database/pm-test.db}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:2}
+      minimum-idle: ${DB_POOL_MIN:1}
+  sql:
+    init:
+      mode: ${SQL_INIT_MODE:always}
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    root: warn
+    com.pm: info

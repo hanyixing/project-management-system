@@ -1,42 +1,65 @@
+# ===================================================================
+# 公共配置（所有环境共享）
+# 敏感信息与连接信息全部通过环境变量参数化，默认值仅用于本地开发，
+# 可被环境变量覆盖。生产环境请使用 prod profile（见 application-prod.yml）。
+# 激活 profile：环境变量 SPRING_PROFILES_ACTIVE=dev|test|prod（默认 dev）
+# ===================================================================
 server:
-  port: 8096
-  # servlet:
-  #   context-path: /api  # 注释掉context-path，让静态资源能在根路径访问
+  port: ${SERVER_PORT:8080}
+  # 一体化部署：不要设置 context-path，保证前端静态资源在根路径可访问
 
 spring:
   application:
     name: pm-backend
-  
-  # 静态资源配置
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  # 静态资源配置（一体化部署必需）
   web:
     resources:
       static-locations: classpath:/static/
       add-mappings: true
   mvc:
     static-path-pattern: /**
-  
+
+  # 数据源：驱动/地址/账号/密码全部参数化，无硬编码
   datasource:
-    driver-class-name: org.sqlite.JDBC
-    url: jdbc:sqlite:database/pm.db
-    username: 
-    password: 
-  
+    driver-class-name: ${DB_DRIVER:org.sqlite.JDBC}
+    url: ${DB_URL:jdbc:sqlite:database/pm.db}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+    # HikariCP 连接池（参数化，可按环境调优）
+    hikari:
+      pool-name: PmHikariPool
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      minimum-idle: ${DB_POOL_MIN:2}
+      idle-timeout: ${DB_POOL_IDLE_TIMEOUT:600000}
+      connection-timeout: ${DB_POOL_CONN_TIMEOUT:30000}
+      max-lifetime: ${DB_POOL_MAX_LIFETIME:1800000}
+      connection-test-query: ${DB_POOL_TEST_QUERY:SELECT 1}
+
   sql:
     init:
-      mode: never
+      mode: ${SQL_INIT_MODE:never}
       data-locations: classpath:data.sql
       encoding: utf-8
-  
+
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: GMT+8
     default-property-inclusion: non_null
 
-# MyBatis Plus配置
+  # 文件上传（参数化）
+  servlet:
+    multipart:
+      max-file-size: ${UPLOAD_MAX_FILE_SIZE:10MB}
+      max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:50MB}
+
+# MyBatis Plus 配置
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
     default-statement-timeout: 30
     default-fetch-size: 100
   global-config:
@@ -50,25 +73,44 @@ mybatis-plus:
     characterEncoding: UTF-8
     useUnicode: true
 
-# JWT配置
+# JWT 配置：密钥与有效期参数化。
+# 注意：下方默认密钥仅供本地开发使用，生产环境必须通过 JWT_SECRET 环境变量覆盖。
 jwt:
-  secret: pm-system-jwt-secret-key-2024-secure-256bit-hmac-sha512-algorithm
-  expiration: 86400000  # 24小时
-  header: Authorization
-  prefix: Bearer
+  secret: ${JWT_SECRET:pm-system-jwt-secret-key-2024-secure-256bit-hmac-sha512-algorithm}
+  expiration: ${JWT_EXPIRATION:86400000}
+  header: ${JWT_HEADER:Authorization}
+  prefix: ${JWT_PREFIX:Bearer}
 
-# 日志配置
+# Actuator：健康检查 + 构建/Git 元数据端点
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: ${ACTUATOR_EXPOSURE:health,info}
+  endpoint:
+    health:
+      show-details: ${ACTUATOR_HEALTH_DETAILS:when-authorized}
+  info:
+    git:
+      mode: full
+    build:
+      enabled: true
+    java:
+      enabled: true
+    os:
+      enabled: true
+
+# 应用元数据（构建时由 Maven 资源过滤注入版本号，暴露在 /actuator/info）
+info:
+  app:
+    name: ${spring.application.name}
+    description: 项目管理系统后端服务
+    version: '@project.version@'
+  build:
+    java-version: '@java.version@'
+
+# 公共日志格式（各环境的日志级别在对应 profile 中覆盖）
 logging:
-  level:
-    com.pm: debug
-    org.springframework.security: debug
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{50} - %msg%n"
-    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{50} - %msg%n"
-  file:
-    name: logs/pm-backend.log
-
-# 文件上传配置
-spring.servlet.multipart:
-  max-file-size: 10MB
-  max-request-size: 50MB

@@ -1,0 +1,33 @@
+# 一体化部署：单镜像同时提供前端静态资源与后端 API
+# 所有敏感配置通过 .env 注入（参考 .env.example），不在文件中硬编码
+
+services:
+  pm-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pm-system:${APP_VERSION:-1.0.0}
+    container_name: pm-system
+    restart: unless-stopped
+    # .env 可选：缺失时使用各变量的默认值
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SERVER_PORT: ${SERVER_PORT:-8080}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    volumes:
+      - pm-data:/app/database
+      - pm-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  pm-data:
+  pm-logs:

@@ -26,7 +26,7 @@ echo 进入后端目录...
 cd backend
 
 echo 检查项目是否已编译...
-if not exist "target\project-management-0.0.1-SNAPSHOT.jar" (
+if not exist "target\pm-backend-1.0.0.jar" (
     echo 项目未编译，开始编译...
     mvn clean package -DskipTests
     if errorlevel 1 (
@@ -44,7 +44,7 @@ echo 服务地址：http://localhost:8080
 echo 按 Ctrl+C 停止服务
 echo.
 
-java -jar target\project-management-0.0.1-SNAPSHOT.jar
+java -jar target\pm-backend-1.0.0.jar
 
 echo.
 echo 后端服务已停止

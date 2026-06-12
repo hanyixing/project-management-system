@@ -1,0 +1,32 @@
+# ===================================================================
+# 开发环境配置（dev）
+# 本地 SQLite、SQL 打印、DEBUG 日志、Actuator 全量暴露
+# ===================================================================
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:sqlite:database/pm.db}
+    hikari:
+      # SQLite 为单写库，开发环境连接池保持较小
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: ${DB_POOL_MIN:1}
+
+# 开发环境：打印执行的 SQL
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 开发环境：放开所有 Actuator 端点，便于调试
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    root: info
+    com.pm: debug
+    org.springframework.security: debug
