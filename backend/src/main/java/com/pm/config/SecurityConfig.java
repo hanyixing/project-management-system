@@ -144,9 +144,9 @@ public class SecurityConfig {
                 
                 // API请求需要认证
                 .antMatchers("/api/**").authenticated()
-                
-                // 其他所有请求都需要认证
-                .anyRequest().authenticated();
+
+                // 其他所有请求放行（SPA路由由前端守卫控制权限，静态资源需要公开访问）
+                .anyRequest().permitAll();
 
         // 添加JWT过滤器
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
