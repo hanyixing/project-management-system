@@ -24,6 +24,14 @@
         <mybatis-plus.version>3.5.1</mybatis-plus.version>
         <jwt.version>0.11.2</jwt.version>
         <sqlite.version>3.36.0.3</sqlite.version>
+
+        <!-- 前端构建集成配置 -->
+        <frontend.dir>${project.basedir}/../frontend</frontend.dir>
+        <node.version>v20.12.2</node.version>
+        <npm.version>10.5.0</npm.version>
+        <frontend-maven-plugin.version>1.15.0</frontend-maven-plugin.version>
+        <!-- 设为 true 可跳过前端构建（如纯后端迭代）：mvn package -Dskip.frontend=true -->
+        <skip.frontend>false</skip.frontend>
     </properties>
 
     <dependencies>
@@ -102,6 +110,81 @@
 
     <build>
         <plugins>
+            <!-- 前端构建：自动安装 Node/npm，执行 npm install 与 npm run build -->
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>${frontend-maven-plugin.version}</version>
+                <configuration>
+                    <workingDirectory>${frontend.dir}</workingDirectory>
+                    <installDirectory>${frontend.dir}</installDirectory>
+                    <skip>${skip.frontend}</skip>
+                </configuration>
+                <executions>
+                    <!-- 1. 安装 Node 与 npm（本地化，无需预装） -->
+                    <execution>
+                        <id>install-node-and-npm</id>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <nodeVersion>${node.version}</nodeVersion>
+                            <npmVersion>${npm.version}</npmVersion>
+                        </configuration>
+                    </execution>
+                    <!-- 2. 安装前端依赖 -->
+                    <execution>
+                        <id>npm-install</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <arguments>install</arguments>
+                        </configuration>
+                    </execution>
+                    <!-- 3. 构建前端产物到 frontend/dist -->
+                    <execution>
+                        <id>npm-run-build</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- 将前端构建产物（frontend/dist）复制到后端静态资源目录，确保打包进 jar -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-frontend-dist</id>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <!-- 在打包前执行，确保 target/classes/static 已就绪 -->
+                        <phase>prepare-package</phase>
+                        <configuration>
+                            <skip>${skip.frontend}</skip>
+                            <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
+                            <overwrite>true</overwrite>
+                            <resources>
+                                <resource>
+                                    <directory>${frontend.dir}/dist</directory>
+                                    <filtering>false</filtering>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
